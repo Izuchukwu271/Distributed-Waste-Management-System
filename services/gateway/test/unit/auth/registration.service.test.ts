@@ -1,8 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { RegistrationService } from '../../../src/modules/auth/services/registration.service.js';
-import type { CitizenRepository } from '../../../src/modules/auth/repositories/citizen.repository.js';
+import {
+  DuplicateEmailError,
+  type CitizenRepository,
+} from '../../../src/modules/auth/repositories/citizen.repository.js';
 import type { PasswordHasher } from '../../../src/modules/auth/utils/password-hasher.js';
-import type { Citizen, CreateCitizenInput } from '../../../src/modules/auth/entities/citizen.entity.js';
+import type {
+  Citizen,
+  CreateCitizenInput,
+} from '../../../src/modules/auth/entities/citizen.entity.js';
 
 describe('RegistrationService', () => {
   let repository: CitizenRepository;
@@ -50,10 +57,7 @@ describe('RegistrationService', () => {
       created_at: savedCitizen.created_at,
     });
 
-    expect(repository.findByEmail).toHaveBeenCalledWith(
-      'john@example.com',
-    );
-
+    expect(repository.findByEmail).toHaveBeenCalledWith('john@example.com');
     expect(passwordHasher.hash).toHaveBeenCalledWith(
       'A-Strong-Password-123',
     );
@@ -100,6 +104,41 @@ describe('RegistrationService', () => {
     });
 
     expect(passwordHasher.hash).not.toHaveBeenCalled();
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a duplicate detected during database insertion', async () => {
+    vi.mocked(repository.create).mockRejectedValue(
+      new DuplicateEmailError(),
+    );
+
+    await expect(
+      service.register({
+        full_name: 'John Doe',
+        email: 'john@example.com',
+        password: 'A-Strong-Password-123',
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'EMAIL_ALREADY_EXISTS',
+    });
+
+    expect(repository.create).toHaveBeenCalledOnce();
+  });
+
+  it('does not create a citizen when password hashing fails', async () => {
+    vi.mocked(passwordHasher.hash).mockRejectedValue(
+      new Error('Password hashing failed'),
+    );
+
+    await expect(
+      service.register({
+        full_name: 'John Doe',
+        email: 'john@example.com',
+        password: 'A-Strong-Password-123',
+      }),
+    ).rejects.toThrow('Password hashing failed');
+
     expect(repository.create).not.toHaveBeenCalled();
   });
 });
