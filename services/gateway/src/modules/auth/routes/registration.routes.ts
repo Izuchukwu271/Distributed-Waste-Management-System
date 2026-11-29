@@ -1,16 +1,20 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyPluginAsync } from 'fastify';
+
+import { createRegistrationController } from '../controllers/registration.controller.js';
+import type { RegistrationService } from '../services/registration.service.js';
 import { registrationSchema } from '../schemas/registration.schema.js';
 
-export async function registrationRoutes(app: FastifyInstance): Promise<void> {
-  app.post(
-    '/register',
-    {
-      schema: registrationSchema,
-    },
-    async () => {
-      return {
-        message: 'Registration endpoint validation is working.',
-      };
-    },
-  );
+interface RegistrationRouteOptions {
+  registrationService: RegistrationService;
 }
+
+export const registrationRoutes: FastifyPluginAsync<RegistrationRouteOptions> =
+  async (app, options) => {
+    app.post(
+      '/register',
+      {
+        schema: registrationSchema,
+      },
+      createRegistrationController(options.registrationService),
+    );
+  };

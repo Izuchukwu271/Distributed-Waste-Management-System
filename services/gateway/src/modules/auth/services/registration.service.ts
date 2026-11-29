@@ -4,6 +4,7 @@ import type {
 } from '../entities/citizen.entity.js';
 
 import type { CitizenRepository } from '../repositories/citizen.repository.js';
+import { DuplicateEmailError } from '../repositories/citizen.repository.js';
 import type { PasswordHasher } from '../utils/password-hasher.js';
 import { AppError } from '../../../shared/errors/app-error.js';
 
@@ -35,11 +36,7 @@ export class RegistrationService {
       await this.citizenRepository.findByEmail(normalizedEmail);
 
     if (existingCitizen) {
-      throw new AppError(
-        409,
-        'EMAIL_ALREADY_EXISTS',
-        'An account with this email already exists.',
-      );
+      throw this.duplicateEmailError();
     }
 
     const passwordHash = await this.passwordHasher.hash(input.password);
@@ -50,8 +47,17 @@ export class RegistrationService {
       password_hash: passwordHash,
     };
 
-    const citizen: Citizen =
-      await this.citizenRepository.create(citizenInput);
+    let citizen: Citizen;
+
+    try {
+      citizen = await this.citizenRepository.create(citizenInput);
+    } catch (error) {
+      if (error instanceof DuplicateEmailError) {
+        throw this.duplicateEmailError();
+      }
+
+      throw error;
+    }
 
     return {
       id: citizen.id,
@@ -59,5 +65,13 @@ export class RegistrationService {
       email: citizen.email,
       created_at: citizen.created_at,
     };
+  }
+
+  private duplicateEmailError(): AppError {
+    return new AppError(
+      409,
+      'EMAIL_ALREADY_EXISTS',
+      'An account with this email already exists.',
+    );
   }
 }
