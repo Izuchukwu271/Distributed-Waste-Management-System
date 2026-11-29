@@ -3,6 +3,9 @@ openapi: 3.1.0
 info:
   title: DWMS Authentication API
   version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
   description: |
     API contract for authentication-related operations in the
     Distributed Waste Management System.
