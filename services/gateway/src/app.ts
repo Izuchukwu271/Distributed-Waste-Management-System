@@ -1,19 +1,60 @@
-import Fastify, { type FastifyInstance } from 'fastify';
-import { config } from './config/env.js';
+import Fastify, { type FastifyInstance, type FastifyError } from "fastify";
+import { config } from "./config/env.js";
+import { AppError } from "./shared/errors/app-error.js";
+import { registrationRoutes } from "./modules/auth/routes/registration.routes.js";
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
     logger:
-      config.NODE_ENV === 'test'
+      config.NODE_ENV === "test"
         ? false
         : {
-            level: config.NODE_ENV === 'production' ? 'info' : 'debug',
+            level: config.NODE_ENV === "production" ? "info" : "debug",
           },
+    ajv: {
+      customOptions: {
+        removeAdditional: false,
+      },
+    },
+  });
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof AppError) {
+      return reply.status(error.statusCode).send({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    const fastifyError = error as FastifyError;
+
+    if (fastifyError.validation) {
+      return reply.status(400).send({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "The request contains invalid or missing fields.",
+        },
+      });
+    }
+
+    request.log.error(error);
+
+    return reply.status(500).send({
+      error: {
+        code: "INTERNAL_SERVER_ERROR",
+        message: "An unexpected error occurred.",
+      },
+    });
   });
 
-  app.get('/health', async () => {
+  await app.register(registrationRoutes, {
+    prefix: "/api/v1/auth",
+  });
+
+  app.get("/health", async () => {
     return {
-      status: 'ok',
+      status: "ok",
     };
   });
 
