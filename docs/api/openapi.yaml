@@ -89,17 +89,6 @@ paths:
                   code: EMAIL_ALREADY_EXISTS
                   message: An account with this email already exists.
 
-        '429':
-          description: Too many registration requests.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                error:
-                  code: RATE_LIMIT_EXCEEDED
-                  message: Too many registration attempts. Please try again later.
-
         '500':
           description: Unexpected internal server error.
           content:
@@ -123,8 +112,8 @@ components:
       properties:
         full_name:
           type: string
-          minLength: 1
-          maxLength: 150
+          minLength: 2
+          maxLength: 120
           description: Citizen's full name.
           example: John Doe
 
