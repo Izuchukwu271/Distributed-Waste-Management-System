@@ -10,8 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:migrate": "dotenv -e ../../.env -- node-pg-migrate -d AUTH_DATABASE_URL -m migrations up",
-    "db:rollback": "dotenv -e ../../.env -- node-pg-migrate -d AUTH_DATABASE_URL -m migrations down"
+    "db:migrate": "DOTENV_CONFIG_PATH=../../.env NODE_OPTIONS='-r dotenv/config' node-pg-migrate -d AUTH_DATABASE_URL -m migrations up",
+    "db:rollback": "DOTENV_CONFIG_PATH=../../.env NODE_OPTIONS='-r dotenv/config' node-pg-migrate -d AUTH_DATABASE_URL -m migrations down"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
@@ -26,7 +26,6 @@
   "devDependencies": {
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
-    "dotenv-cli": "^11.1.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
@@ -34,10 +33,5 @@
   "allowScripts": {
     "argon2@0.45.2": true,
     "esbuild@0.28.2": true
-  },
-  "overrides": {
-    "node-pg-migrate": {
-      "glob": "14.0.7"
-    }
   }
 }
