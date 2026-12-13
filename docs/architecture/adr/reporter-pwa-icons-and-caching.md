@@ -2,10 +2,12 @@
 
 **Status:** Proposed · **Feature:** 44 · **Objective:** 1
 
+!!! note "Needs confirmation"
+    The reasons and consequences below are not yet confirmed by the implementer.
+
 This record describes three choices made in
 [PR #126](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/126)
-(commit `6fa5054`). The reasons and consequences are the DOC author's analysis and need
-confirmation from the implementer.
+(commit `6fa5054`). The reasons and consequences are the DOC author's analysis.
 
 ## 1. SVG data-URI icons
 

@@ -8,7 +8,10 @@ review the app.
 
 ## How to read this page
 
-The Reporter app is not runnable yet. Each statement below is one of these:
+!!! warning "The app cannot be run yet"
+    This page separates what is required from what has been written.
+
+The labels used below are:
 
 | Label | Meaning |
 |---|---|
@@ -33,6 +36,18 @@ through the gateway to `POST /v1/api/locations/reports` (Feature 18).
 Photo upload (Feature 19), server-side idempotency (Feature 20) and login (Feature 12)
 are outside this feature.
 
+## How the parts fit together
+
+```mermaid
+flowchart LR
+    U([Citizen or field agent]) --> P[Reporter PWA]
+    P <--> SW[Service worker]
+    SW <--> C[(Browser cache)]
+    P -. planned .-> Q[(Offline queue<br/>IndexedDB)]
+    P --> G[API gateway]
+    G --> R[Waste report API<br/>Feature 18]
+```
+
 ## Files
 
 In PR #126, under `frontend/reporter/public/`:
@@ -56,7 +71,18 @@ Installing the app in a browser has not been verified.
 
 ## Offline behaviour
 
-**In PR #126**, `sw.js` does the following:
+**In PR #126**, `sw.js` handles each request like this:
+
+```mermaid
+flowchart TD
+    A[Request] --> B{GET, and not<br/>report or API traffic?}
+    B -- No --> Z[Not intercepted]
+    B -- Yes --> N{Network reachable?}
+    N -- Yes --> S[Return response<br/>and cache a copy]
+    N -- No --> H{In cache?}
+    H -- Yes --> K[Return cached copy]
+    H -- No, page navigation --> O[Show offline message]
+```
 
 | Situation | Behaviour |
 |---|---|
@@ -66,15 +92,28 @@ Installing the app in a browser has not been verified.
 | Non-`GET` request, or a path containing `/reports` or starting with `/v1/api/` | Not intercepted, so never cached |
 | Activation | Deletes caches with a different name |
 
-Known gaps:
-
-- **Missing:** the contract and tests require `/offline.html`. The service worker
-  returns plain text instead.
-- The worker stores responses without checking their status, so an error page can be
-  cached.
-- Installation fails if any listed file, including `/`, cannot be fetched.
+!!! danger "Known gaps"
+    - **Missing:** the contract and tests require `/offline.html`. The service worker
+      returns plain text instead.
+    - The worker stores responses without checking their status, so an error page can be
+      cached.
+    - Installation fails if any listed file, including `/`, cannot be fetched.
 
 ### Queued reports
+
+```mermaid
+sequenceDiagram
+    participant A as Reporter app
+    participant Q as Offline queue
+    participant G as API gateway
+    Note over A,G: Planned behaviour, not yet implemented
+    A->>Q: Save report while offline
+    Note over A,Q: Connection returns
+    Q->>A: Oldest report first
+    A->>G: POST with X-Idempotency-Key
+    G-->>A: Confirmed
+    A->>Q: Mark as synced
+```
 
 **Required** by the contract: a report made without a network is kept in IndexedDB and
 replayed first in, first out when the connection returns. `observed_at` keeps the time
